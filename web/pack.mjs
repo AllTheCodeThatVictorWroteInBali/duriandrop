@@ -6,6 +6,7 @@ const js=read('durian_drop.js').toString();
 if(!js.includes('export { __wbg_init as default') && !js.includes('__wbg_init as default'))throw Error('Check the wasm-bindgen version');
 const data=gzipSync(read('durian_drop_bg.wasm'),{level:6}).toString('base64');
 const inline=read('index.html').toString()
+.replace(/"(wordmark|durian)\.png"/g, (_,name)=>`"data:image/png;base64,${read(name+'.png').toString('base64')}"`)
 .replace("import init from './durian_drop.js';",()=>js.replaceAll('</script','<\\/script'))
 .replace('await init();',()=>`const payload=Uint8Array.from(atob('${data}'),c=>c.charCodeAt(0));
  const stream=new Blob([payload]).stream().pipeThrough(new DecompressionStream('gzip'));

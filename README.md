@@ -52,7 +52,7 @@ Set `DURIAN_REVIEW=poses` when launching from a scratch directory to capture hol
 
 ## WebAssembly
 
-After building, open Durian-Drop.html directly in a modern browser with WebGL 2 and gzip DecompressionStream support. The offline version embeds the game and art. The first load can take a few seconds. For hosting, extract Durian-Drop-1.0.26-Web.zip into a single folder on a static web server. Serve index.html, durian_drop.js and durian_drop_bg.wasm together, with the WASM MIME type application/wasm. Enable HTTP compression for faster loading.
+After building, open Durian-Drop.html directly in a modern browser with WebGL 2 and gzip DecompressionStream support. The offline version embeds the game and art. The first load can take a few seconds. For hosting, extract Durian-Drop-1.0.26-Web.zip into a single folder on a static web server. Serve index.html, wordmark.png, durian.png, durian_drop.js and durian_drop_bg.wasm together, with the WASM MIME type application/wasm. Enable HTTP compression for faster loading.
 
 Aim with the mouse and click to drop, or drag on the canvas and release. Keyboard controls match the Mac build. The web build uses keyboard, mouse and touch. Browser storage keeps settings and local scores for each origin when available. Local file storage behavior depends on the browser. Mac scores do not transfer automatically.
 

@@ -7,6 +7,6 @@ cargo build --release --locked --target wasm32-unknown-unknown
 dest=../Durian-Web
 mkdir -p "$dest"
 "${WASM_BINDGEN:-wasm-bindgen}" --target web --out-dir "$dest" --no-typescript "$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/durian_drop.wasm"
-cp web/index.html "$dest"
+cp web/index.html web/wordmark.png web/durian.png "$dest"
 node web/pack.mjs
-(cd "$dest" && zip -q -9 ../Durian-Drop-1.0.26-Web.zip index.html durian_drop.js durian_drop_bg.wasm)
+(cd "$dest" && zip -q -9 ../Durian-Drop-1.0.26-Web.zip index.html wordmark.png durian.png durian_drop.js durian_drop_bg.wasm)
