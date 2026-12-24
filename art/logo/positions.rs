@@ -1,0 +1,16 @@
+[
+    (71., 80., include_bytes!("0.png").as_slice()),
+    (126., 70., include_bytes!("1.png").as_slice()),
+    (178., 64., include_bytes!("2.png").as_slice()),
+    (220., 61., include_bytes!("3.png").as_slice()),
+    (262., 62., include_bytes!("4.png").as_slice()),
+    (319., 66., include_bytes!("5.png").as_slice()),
+    (126., 154., include_bytes!("6.png").as_slice()),
+    (185., 146., include_bytes!("7.png").as_slice()),
+    (243., 141., include_bytes!("8.png").as_slice()),
+    (299., 139., include_bytes!("9.png").as_slice()),
+    (37., 146., include_bytes!("10.png").as_slice()),
+    (68., 178., include_bytes!("11.png").as_slice()),
+    (232., 21., include_bytes!("12.png").as_slice()),
+    (372., 150., include_bytes!("13.png").as_slice()),
+]

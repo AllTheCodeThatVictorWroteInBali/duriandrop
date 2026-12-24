@@ -5,6 +5,7 @@ use ab_glyph::{Font, FontRef, ScaleFont, point};
 mod hands;
 #[path = "scenery.rs"]
 mod scenery;
+pub use scenery::LOGO_SCALE;
 pub type Tex = Handle<Image>;
 #[derive(Resource)]
 pub struct Art {
@@ -231,7 +232,7 @@ pub fn setup(mut cmd: Commands, mut imgs: ResMut<Assets<Image>>) {
     let mut full = Pic::new(192, 140);
     ::image::imageops::overlay(&mut full, &models[11].img, 22, 0);
     patch(&mut title, 414, 27, 112, 75);
-    let logo = scenery::letters(&title, &models, &mut add);
+    let logo = scenery::letters(&mut add);
     clear_sky(
         &mut title,
         142,
@@ -1900,7 +1901,13 @@ fn logo_layers() {
     let art = app.world().resource::<Art>();
     assert_eq!(art.logo.len(), 14);
     for p in &art.logo {
-        println!("{:?} {:?}", p.at, p.size);
+        let textures = app.world().resource::<Assets<Image>>();
+        for handle in [&p.face, &p.border, &p.gloss] {
+            assert_eq!(
+                textures.get(handle).unwrap().size().as_vec2(),
+                p.size * LOGO_SCALE
+            );
+        }
         assert!(p.size.y > 46. && p.size.x < 155.);
     }
 }
