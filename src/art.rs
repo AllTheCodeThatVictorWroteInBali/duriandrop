@@ -357,6 +357,12 @@ pub fn setup(mut cmd: Commands, mut imgs: ResMut<Assets<Image>>) {
     }
     patch(&mut pause, 273, 248, 175, 22);
     patch(&mut pause, 310, 552, 55, 45);
+    // Restore the lower right of Resume from the clean upper bevel.
+    for y in 313..=332 {
+        for x in 449..=468 {
+            pause.put_pixel(x, y, *pause.get_pixel(x, 625 - y));
+        }
+    }
     for (x, y, c) in pause.enumerate_pixels_mut() {
         if y >= 678 {
             continue;
@@ -378,8 +384,7 @@ pub fn setup(mut cmd: Commands, mut imgs: ResMut<Assets<Image>>) {
             && ((242..=277).contains(&y)
                 || (294..=516).contains(&y) && (y - 294) % 46 <= 38
                 || (534..=611).contains(&y));
-        let pointer = (453..=476).contains(&x) && (316..343).contains(&y) && c[1] > 140;
-        if !title && !button && !pointer {
+        if !title && !button {
             *c = if !inside {
                 Rgba([0, 0, 0, 0])
             } else if corner >= 10. {

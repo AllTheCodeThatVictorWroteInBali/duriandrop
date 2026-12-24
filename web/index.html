@@ -1,10 +1,27 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#160e30">
 <link rel="icon" type="image/png" href="durian.png">
 <title>Durian Drop</title>
+<link rel="canonical" href="https://allthecodethatvictorwroteinbali.github.io/duriandrop/">
+<meta name="description" content="Drop tropical fruit, match pairs, and chain merges to reach the crowned durian before the box overflows. Play free in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://allthecodethatvictorwroteinbali.github.io/duriandrop/">
+<meta property="og:title" content="Durian Drop">
+<meta property="og:description" content="Drop tropical fruit, match pairs, and chain merges to reach the crowned durian before the box overflows. Play free in your browser.">
+<meta property="og:image" content="https://allthecodethatvictorwroteinbali.github.io/duriandrop/durian-drop-share.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The pink and turquoise Durian Drop logo with a smiling crowned durian against a starry purple sky.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Durian Drop">
+<meta name="twitter:description" content="Drop tropical fruit, match pairs, and chain merges to reach the crowned durian before the box overflows. Play free in your browser.">
+<meta name="twitter:image" content="https://allthecodethatvictorwroteinbali.github.io/duriandrop/durian-drop-share.png">
+<meta name="twitter:image:alt" content="The pink and turquoise Durian Drop logo with a smiling crowned durian against a starry purple sky.">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#100a24;color:#fff;font:600 16px system-ui,sans-serif}
@@ -22,7 +39,10 @@ h1 i::before{content:"";display:block;height:100%;background:radial-gradient(whi
 @media(prefers-reduced-motion:reduce){h1,h1 i{animation:none}h1 i{transform:translate(-50%,-50%)}}
 #wait.done h1,#wait.done i{animation-play-state:paused}
 #status{color:#edddff;font-size:15px}
+@media (any-pointer:fine){body,#game{cursor:url("cursor.svg") 3 3, auto!important}}
 </style>
+</head>
+<body>
 <main>
 <canvas id="game" width="720" height="720" tabindex="0" aria-label="Durian Drop. Use arrows to move, Enter or Space to drop, Escape to go back."></canvas>
 <div id="wait"><h1>
@@ -75,4 +95,5 @@ try {
  await init();
 }catch(e){fail(e)}
 </script>
+</body>
 </html>
