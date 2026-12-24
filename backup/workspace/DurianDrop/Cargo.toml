@@ -1,0 +1,21 @@
+[package]
+name="durian_drop"
+version="1.0.26"
+edition="2024"
+[dependencies]
+ab_glyph="0.2"
+image={version="0.25",default-features=false,features=["png"]}
+bevy={version="=0.19.1", default-features=false,features=["std","bevy_winit","bevy_sprite_render","bevy_core_pipeline","png","bevy_audio","async_executor","bevy_log"]}
+[profile.dev]
+debug=0
+strip="none"
+incremental=false
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+bevy={version="=0.19.1",default-features=false,features=["bevy_gilrs","multi_threaded","x11"]}
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+bevy={version="=0.19.1",default-features=false,features=["web","webgl2"]}
+web-sys={version="0.3",features=["Window","Storage"]}
+js-sys="0.3"
+wasm-bindgen="=0.2.129"
