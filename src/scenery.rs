@@ -8,27 +8,105 @@ pub struct Sticker {
     pub gloss: Tex,
 }
 
-// Each 4x strip contains the backing, painted face and specular mask.
-// Keep layout in logical pixels and sample the masks in texture pixels.
-pub const LOGO_SCALE: f32 = 4.;
-pub fn letters(add: &mut impl FnMut(Pic) -> Tex) -> Vec<Sticker> {
-    let strips: [(f32, f32, &[u8]); 14] = include!("../art/logo/positions.rs");
-    strips
-        .into_iter()
-        .map(|(x, y, data)| {
-            let strip = ::image::load_from_memory(data).unwrap().into_rgba8();
-            let w = strip.width() / 3;
-            let h = strip.height();
-            let mut layer = |i: u32| add(cut(&strip, i * w, 0, w, h));
-            Sticker {
-                at: vec2(x, y),
-                size: vec2(w as f32, h as f32) / LOGO_SCALE,
-                border: layer(0),
-                face: layer(1),
-                gloss: layer(2),
+// Trace the connected enamel of each glyph. The cyan backing and purple
+// outline are rebuilt from its silhouette, so a bounce exposes no old edges.
+pub fn letters(
+    title: &Pic,
+    models: &[roster::Model],
+    add: &mut impl FnMut(Pic) -> Tex,
+) -> Vec<Sticker> {
+    let mut parts = Vec::new();
+    for (i, (x, y)) in [
+        (59, 65),
+        (114, 67),
+        (177, 48),
+        (225, 59),
+        (266, 48),
+        (312, 59),
+        (107, 141),
+        (164, 138),
+        (218, 143),
+        (276, 132),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut layer = Pic::new(432, 216);
+        let mut stack = vec![(x, y)];
+        while let Some((x, y)) = stack.pop() {
+            if x < 32 || x >= 365 || y < 30 || y >= 199 || layer.get_pixel(x, y)[3] != 0 {
+                continue;
             }
-        })
-        .collect()
+            let mut c = *title.get_pixel(x + 148, y + 76);
+            let lit = if i < 6 {
+                y < 121 && c[0] > 127 && c[0] > c[1].saturating_sub(12)
+            } else {
+                y >= 112 && x >= 91 && x < 314 && c[1] > 96 && c[2] > 85
+            };
+            if !lit {
+                continue;
+            }
+            c[3] = 255;
+            layer.put_pixel(x, y, c);
+            stack.extend([(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]);
+        }
+        parts.push(sticker(layer, add));
+    }
+    for (k, x, y, size) in [
+        (5, 37, 146, 42),
+        (3, 67, 178, 48),
+        (0, 238, 25, 34),
+        (10, 363, 146, 114),
+    ] {
+        let mut layer = Pic::new(432, 216);
+        stamp(&mut layer, &models[k].img, x, y, size);
+        parts.push(sticker(layer, add));
+    }
+    parts
+}
+fn sticker(layer: Pic, add: &mut impl FnMut(Pic) -> Tex) -> Sticker {
+    let (mut x0, mut y0, mut x1, mut y1) = (432, 216, 0, 0);
+    for (x, y, c) in layer.enumerate_pixels() {
+        if c[3] > 100 {
+            x0 = x0.min(x);
+            x1 = x1.max(x);
+            y0 = y0.min(y);
+            y1 = y1.max(y);
+        }
+    }
+    assert!(x1 > x0 && y1 > y0, "missing logo element");
+    let size = vec2((x1 - x0 + 25) as f32, (y1 - y0 + 25) as f32);
+    let mut face = Pic::new(size.x as u32, size.y as u32);
+    let mut border = face.clone();
+    let mut gloss = face.clone();
+    let mut ink = face.clone();
+    for (x, y, p) in layer.enumerate_pixels() {
+        if p[3] < 90 {
+            continue;
+        }
+        let (u, v) = (x - x0.min(x) + 12, y - y0.min(y) + 12);
+        if u >= face.width() || v >= face.height() {
+            continue;
+        }
+        face.put_pixel(u, v, *p);
+        gloss.put_pixel(u, v, Rgba([255, 255, 255, p[3]]));
+        if [(1, 0), (-1, 0), (0, 1), (0, -1)].iter().any(|(dx, dy)| {
+            layer
+                .get_pixel_checked((x as i32 + dx) as u32, (y as i32 + dy) as u32)
+                .is_none_or(|c| c[3] < 90)
+        }) {
+            oval(&mut border, u as i32, v as i32 + 1, 10, 10, [87, 221, 246]);
+            oval(&mut ink, u as i32, v as i32 + 1, 5, 6, [48, 19, 84]);
+        }
+    }
+    ::image::imageops::overlay(&mut ink, &face, 0, 0);
+    Sticker {
+        at: vec2((x0 + x1 + 1) as f32 * 0.5, (y0 + y1 + 1) as f32 * 0.5),
+        size,
+        face: add(::image::imageops::blur(&ink, 0.45)),
+        border: add(::image::imageops::blur(&border, 0.6)),
+        gloss: add(gloss),
+    }
 }
 
 // A blade grows upward from its stem. Cut lobes into the wide variety
