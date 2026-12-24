@@ -981,7 +981,12 @@ impl Canvas<'_> {
                         continue;
                     }
                     let mut glint = Sprite::from_image(part.gloss.clone());
-                    glint.rect = Some(Rect::new(x, 0., x + 6., part.size.y));
+                    glint.rect = Some(Rect::new(
+                        x * LOGO_SCALE,
+                        0.,
+                        (x + 6.) * LOGO_SCALE,
+                        part.size.y * LOGO_SCALE,
+                    ));
                     glint.color = color(WHITE, 0.43 - 0.16 * (lane as f32).abs());
                     let w = sz.x / part.size.x;
                     let at = pos + Vec2::from_angle(-angle) * ((x + 3. - part.size.x * 0.5) * w);

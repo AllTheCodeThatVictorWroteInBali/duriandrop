@@ -50,7 +50,7 @@ pub fn letters(
             layer.put_pixel(x, y, c);
             stack.extend([(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]);
         }
-        parts.push(sticker(layer, add));
+        parts.push(sticker(layer, None, add));
     }
     for (k, x, y, size) in [
         (5, 37, 146, 42),
@@ -60,11 +60,42 @@ pub fn letters(
     ] {
         let mut layer = Pic::new(432, 216);
         stamp(&mut layer, &models[k].img, x, y, size);
-        parts.push(sticker(layer, add));
+        parts.push(sticker(layer, Some((&models[k].img, x, y, size)), add));
     }
     parts
 }
-fn sticker(layer: Pic, add: &mut impl FnMut(Pic) -> Tex) -> Sticker {
+pub const LOGO_SCALE: f32 = 4.;
+const S: u32 = LOGO_SCALE as u32;
+
+// Interpolate the original silhouettes, keeping their half-opacity edges in place.
+// Recover a narrow antialiased edge and avoid black fringes on transparent pixels.
+fn stencil(pic: &Pic, rgb: [u8; 3]) -> Pic {
+    use ::image::{GrayImage, Luma, imageops::*};
+    let mask = GrayImage::from_fn(pic.width(), pic.height(), |x, y| {
+        Luma([pic.get_pixel(x, y)[3]])
+    });
+    let alpha = resize(
+        &blur(&mask, 1.38),
+        pic.width() * S,
+        pic.height() * S,
+        FilterType::CatmullRom,
+    );
+    Pic::from_fn(alpha.width(), alpha.height(), |x, y| {
+        let a = alpha.get_pixel(x, y)[0] as f32;
+        Rgba([
+            rgb[0],
+            rgb[1],
+            rgb[2],
+            ((a - 127.5) * 5. + 127.5).clamp(0., 255.) as u8,
+        ])
+    })
+}
+
+fn sticker(
+    layer: Pic,
+    original: Option<(&Pic, i64, i64, u32)>,
+    add: &mut impl FnMut(Pic) -> Tex,
+) -> Sticker {
     let (mut x0, mut y0, mut x1, mut y1) = (432, 216, 0, 0);
     for (x, y, c) in layer.enumerate_pixels() {
         if c[3] > 100 {
@@ -99,12 +130,44 @@ fn sticker(layer: Pic, add: &mut impl FnMut(Pic) -> Tex) -> Sticker {
             oval(&mut ink, u as i32, v as i32 + 1, 5, 6, [48, 19, 84]);
         }
     }
-    ::image::imageops::overlay(&mut ink, &face, 0, 0);
+    use ::image::imageops::{FilterType, overlay, resize};
+    let mut ink = stencil(&ink, [48, 19, 84]);
+    let border = stencil(&border, [87, 221, 246]);
+    let mut gloss = stencil(&gloss, [255; 3]);
+    let mut paint = Pic::new(ink.width(), ink.height());
+    if let Some((src, x, y, d)) = original {
+        // Sample the same roster cutout at its native detail before scaling.
+        let low = roster::scaled(src, d);
+        let (w, h) = low.dimensions();
+        let left = (x - i64::from(w / 2) - i64::from(x0) + 12) * i64::from(S);
+        let top = (y - i64::from(h / 2) - i64::from(y0) + 12) * i64::from(S);
+        overlay(
+            &mut paint,
+            &resize(src, w * S, h * S, FilterType::Lanczos3),
+            left,
+            top,
+        );
+        for (m, c) in gloss.pixels_mut().zip(paint.pixels()) {
+            m[3] = c[3];
+        }
+    } else {
+        // Preserve the painted gradients and glints. Divide out the black
+        // background of the sampled edge before applying the smooth mask.
+        paint = resize(&face, ink.width(), ink.height(), FilterType::CatmullRom);
+        for (p, m) in paint.pixels_mut().zip(gloss.pixels()) {
+            let a = p[3].max(1) as f32;
+            for k in 0..3 {
+                p[k] = (p[k] as f32 * 255. / a).round() as u8;
+            }
+            p[3] = m[3].min(p[3].saturating_mul(4));
+        }
+    }
+    overlay(&mut ink, &paint, 0, 0);
     Sticker {
         at: vec2((x0 + x1 + 1) as f32 * 0.5, (y0 + y1 + 1) as f32 * 0.5),
         size,
-        face: add(::image::imageops::blur(&ink, 0.45)),
-        border: add(::image::imageops::blur(&border, 0.6)),
+        face: add(ink),
+        border: add(border),
         gloss: add(gloss),
     }
 }

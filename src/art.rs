@@ -5,6 +5,7 @@ use ab_glyph::{Font, FontRef, ScaleFont, point};
 mod hands;
 #[path = "scenery.rs"]
 mod scenery;
+pub use scenery::LOGO_SCALE;
 pub type Tex = Handle<Image>;
 #[derive(Resource)]
 pub struct Art {
@@ -231,7 +232,27 @@ pub fn setup(mut cmd: Commands, mut imgs: ResMut<Assets<Image>>) {
     let mut full = Pic::new(192, 140);
     ::image::imageops::overlay(&mut full, &models[11].img, 22, 0);
     patch(&mut title, 414, 27, 112, 75);
-    let logo = scenery::letters(&title, &models, &mut add);
+    let logo = scenery::letters(&title, &models, &mut |pic| {
+        // One filtered 2x level keeps the small rotating HUD crisp without
+        // letting the GPU select a blurry subpixel version.
+        let (w, h) = pic.dimensions();
+        let half = ::image::imageops::resize(
+            &pic,
+            w / 2,
+            h / 2,
+            ::image::imageops::FilterType::CatmullRom,
+        );
+        let mut image = Image::from_dynamic(pic.into(), true, default());
+        image.sampler = bevy::image::ImageSampler::linear();
+        image
+            .data
+            .as_mut()
+            .unwrap()
+            .extend_from_slice(half.as_raw());
+        image.texture_descriptor.mip_level_count = 2;
+        imgs.add(image)
+    });
+    let mut add = |p: Pic| imgs.add(Image::from_dynamic(p.into(), true, default()));
     clear_sky(
         &mut title,
         142,
@@ -1900,7 +1921,13 @@ fn logo_layers() {
     let art = app.world().resource::<Art>();
     assert_eq!(art.logo.len(), 14);
     for p in &art.logo {
-        println!("{:?} {:?}", p.at, p.size);
+        let textures = app.world().resource::<Assets<Image>>();
+        for handle in [&p.face, &p.border, &p.gloss] {
+            assert_eq!(
+                textures.get(handle).unwrap().size().as_vec2(),
+                p.size * LOGO_SCALE
+            );
+        }
         assert!(p.size.y > 46. && p.size.x < 155.);
     }
 }
