@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#160e30">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ctext y=%2727%27 font-size=%2728%27%3E%E2%AD%90%3C/text%3E%3C/svg%3E">
+<title>Durian Drop</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#100a24;color:#fff;font:600 16px system-ui,sans-serif}
+body{display:grid;place-items:center;height:100dvh;background:radial-gradient(ellipse at 50% 76%,#412060,#190e34 59%,#100920);user-select:none}
+main{width:min(100vw,100vh,720px);width:min(100vw,100dvh,720px);aspect-ratio:1;position:relative;box-shadow:0 20px 90px #060316aa,0 0 0 1px #e8c5ff22}
+canvas{display:block;outline:none;touch-action:none;width:100%!important;height:100%!important}
+#wait{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:18px;background:radial-gradient(ellipse at bottom,#632778,#20103d 75%);text-align:center;padding:20px;pointer-events:none;transition:opacity .25s}
+#wait.done{opacity:0}
+h1{margin:0;color:#ff96cf;letter-spacing:-.045em;font:1000 clamp(36px,8vw,68px)/1 system-ui;text-shadow:0 4px #782a75,0 0 28px #c83c9955;-webkit-text-stroke:1px #fff9}
+b{color:#87f6ff}
+.star{color:#ffdd89;font-size:54px;animation:shine 1.2s ease-in-out infinite alternate;text-shadow:0 0 22px #ffbd56}
+@keyframes shine{to{transform:scale(.8) rotate(22deg);opacity:.65}}
+@media(prefers-reduced-motion:reduce){.star{animation:none}}
+#status{color:#edddff;font-size:15px}
+</style>
+<main>
+<canvas id="game" width="720" height="720" tabindex="0" aria-label="Durian Drop. Use arrows to move, Enter or Space to drop, Escape to go back."></canvas>
+<div id="wait"><div class="star">✦</div><h1>DURIAN <b>DROP</b></h1><div id="status" role="status">Loading the fruit…</div></div>
+</main>
+<script type="module">
+import init from './durian_drop.js';
+const canvas=document.querySelector('#game'), panel=document.querySelector('#wait'), label=document.querySelector('#status');
+function fail(error){
+ if(String(error).includes('Using exceptions for control flow'))return;
+ console.error(error);
+ panel.classList.remove('done');
+ label.textContent='Could not start. Use a current browser with WebGL 2 enabled.';
+}
+addEventListener('error',e=>fail(e.error||e.message));
+addEventListener('unhandledrejection',e=>fail(e.reason));
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+let pointer=-1, click=-1;
+function position(e){
+ const box=canvas.getBoundingClientRect();
+ const coord=(delta,size)=>Math.max(0,Math.min(719,Math.round(delta*720/size)));
+ return coord(e.clientX-box.left,box.width)|(coord(e.clientY-box.top,box.height)<<10);
+}
+canvas.addEventListener('pointerdown',e=>{
+ if(!e.isPrimary||e.button!==0)return;
+ canvas.focus({preventScroll:true});
+ pointer=position(e);
+ if(e.pointerType==='mouse')click=pointer;
+});
+canvas.addEventListener('pointermove',e=>{if(e.isPrimary)pointer=position(e)});
+canvas.addEventListener('pointerup',e=>{
+ if(e.isPrimary&&e.pointerType!=='mouse'&&e.button===0)click=pointer=position(e);
+});
+window.durian_pointer=()=>{
+ if(click<0)return pointer;
+ const result=click|(1<<20);
+ click=-1;
+ return result;
+};
+addEventListener('keydown',e=>{if(['Space','ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault()});
+window.addEventListener('durian-ready',()=>{panel.classList.add('done');canvas.focus({preventScroll:true})},{once:true});
+try {
+ if(!document.createElement('canvas').getContext('webgl2'))throw Error('WebGL 2 unavailable');
+ await init();
+}catch(e){fail(e)}
+</script>
+</html>

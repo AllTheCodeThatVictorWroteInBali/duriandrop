@@ -1,0 +1,6 @@
+/target/
+.DS_Store
+/*.png
+/*.mp4
+/*.zip
+/*.app
