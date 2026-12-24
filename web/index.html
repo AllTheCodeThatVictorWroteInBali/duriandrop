@@ -40,6 +40,24 @@ h1 i::before{content:"";display:block;height:100%;background:radial-gradient(whi
 #wait.done h1,#wait.done i{animation-play-state:paused}
 #status{color:#edddff;font-size:15px}
 @media (any-pointer:fine){body,#game{cursor:url("cursor.svg") 3 3, auto!important}}
+/* Keep the native turquoise pointer until the first mouse event. */
+#pointer{position:fixed;top:0;left:0;width:32px;height:32px;z-index:10;pointer-events:none;display:none;will-change:transform}
+body.tracking,body.tracking #game{cursor:none!important}
+body.tracking #pointer{display:block}
+#pointer svg{display:block;overflow:visible;transform-origin:3px 3px;filter:drop-shadow(0 0 3px #44eaffbb);transition:transform .18s cubic-bezier(.2,1.75,.35,1)}
+#pointer.down svg{transform:scale(.86);transition:transform .065s ease-out}
+#pointer .sweep{animation:sweep 2.08s ease-in-out infinite}
+#pointer .glint{animation:glint 2.08s ease-in-out infinite;transform-origin:20px 9px;filter:drop-shadow(0 0 2px #adffff)}
+#pointer .rim{animation:rim 2.08s ease-in-out infinite}
+@keyframes sweep{0%{transform:translateX(-16px)}65%,100%{transform:translateX(44px)}}
+@keyframes glint{0%,22%,54%,100%{transform:scale(0) rotate(-35deg);opacity:0}37%{transform:scale(1) rotate(0);opacity:1}45%{transform:scale(.42) rotate(30deg);opacity:.85}}
+@keyframes rim{0%,100%{opacity:.35}38%{opacity:1}}
+#pointer.quiet *{animation:none;transition:none;transform:none}
+#pointer.quiet .sweep,#pointer.quiet .glint{display:none}
+@media(prefers-reduced-motion:reduce){
+ #pointer *{animation:none!important;transition:none!important;transform:none!important}
+ #pointer .sweep,#pointer .glint{display:none}
+}
 </style>
 </head>
 <body>
@@ -54,6 +72,60 @@ h1 i::before{content:"";display:block;height:100%;background:radial-gradient(whi
 <i style="--x:69%;--y:91%;--delay:-1.3s"></i>
 </h1><div id="status" role="status">Loading the fruit…</div></div>
 </main>
+<div id="pointer" aria-hidden="true">
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <defs>
+    <linearGradient id="aqua" x2=".65" y2="1">
+      <stop stop-color="#bcffff"/><stop offset=".42" stop-color="#61faff"/><stop offset=".52" stop-color="#25c6ed"/><stop offset="1" stop-color="#438ffe"/>
+    </linearGradient>
+    <linearGradient id="shine">
+      <stop stop-color="white" stop-opacity="0"/><stop offset=".5" stop-color="white" stop-opacity=".96"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+    <path id="arrow" d="M3 3 26 11 19 14 28 24 23 28 14 18 10 25Z"/>
+    <clipPath id="arrow-mask"><use href="#arrow"/></clipPath>
+  </defs>
+  <g stroke-linejoin="round">
+    <use href="#arrow" stroke="#201045" fill="#201045" stroke-width="5" transform="translate(0 1)"/>
+    <use href="#arrow" stroke="#65efff" stroke-width="3" fill="url(#aqua)"/>
+    <g clip-path="url(#arrow-mask)">
+      <path d="M3 3 26 11 10 12Z" fill="white" opacity=".28"/>
+      <g class="sweep"><rect x="-6" y="0" width="12" height="32" fill="url(#shine)" transform="skewX(-23)"/></g>
+    </g>
+    <use class="rim" href="#arrow" stroke="white" fill="none" stroke-width="1.45"/>
+  </g>
+  <path class="glint" d="M20 1 Q21 8 27 9 Q21 10 20 17 Q19 10 13 9 Q19 8 20 1" fill="#fff"/>
+</svg>
+</div>
+<script>
+(()=>{
+ const pointer=document.getElementById('pointer');
+ const hide=()=>{
+   document.body.classList.remove('tracking');
+   pointer.classList.remove('down');
+ };
+ const track=e=>{
+   if(e.pointerType!=='mouse'){hide();return}
+   // Move only the wrapper. The SVG compresses around the original 3,3 hotspot.
+   pointer.style.transform='translate3d('+(e.clientX-3)+'px,'+(e.clientY-3)+'px,0)';
+   pointer.classList.toggle('down',Boolean(e.buttons&1));
+   document.body.classList.add('tracking');
+ };
+ const sync=()=>{
+   try{pointer.classList.toggle('quiet',localStorage.getItem('durian.settings')?.[1]==='0')}catch{}
+ };
+ sync();
+ for(const type of ['pointermove','pointerdown','pointerup','pointerover'])
+   window.addEventListener(type,track,{capture:true,passive:true});
+ window.addEventListener('pointerout',e=>{if(!e.relatedTarget)hide()},true);
+ window.addEventListener('pointercancel',hide,true);
+ window.addEventListener('blur',hide);
+ document.addEventListener('visibilitychange',hide);
+ window.addEventListener('storage',sync);
+ // Bevy saves the Animation option during a subsequent frame.
+ for(const type of ['pointerup','keyup'])window.addEventListener(type,()=>setTimeout(sync,180),true);
+})();
+</script>
+
 <script type="module">
 import init from './durian_drop.js';
 const canvas=document.querySelector('#game'), panel=document.querySelector('#wait'), label=document.querySelector('#status');

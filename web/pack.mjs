@@ -23,7 +23,7 @@ if(process.argv[2]){
  if(!code.includes('__wbg_init'))throw Error('Missing game module');
  writeFileSync(dir+'/game.js',code);
  writeFileSync(dir+'/index.html',html.slice(0,html.indexOf(start))+
-   '<script type="module" src="game.js"></script>'+html.slice(html.indexOf('</script>')+9));
+   '<script type="module" src="game.js"></script>'+html.slice(html.indexOf('</script>',html.indexOf(start))+9));
  for(const name of ['wordmark.png','durian.png','cursor.svg','durian-drop-share.png']){
    writeFileSync(dir+'/'+name,read(name));
  }
